@@ -41,6 +41,13 @@ const ApiClient = {
       data = null;
     }
 
+    // Sesion vencida o token invalido: se cierra la sesion y se vuelve al login.
+    // La ruta de login queda fuera porque su 401 significa credenciales incorrectas.
+    if (response.status === 401 && path !== "/auth/login") {
+      this.clearSession();
+      window.location.reload();
+    }
+
     if (!response.ok) {
       const message =
         (data && (data.message || (data.errors && data.errors.join(", ")))) ||
