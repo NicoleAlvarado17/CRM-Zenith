@@ -89,7 +89,7 @@ Esto crea automáticamente:
 
 También crea un cliente, una oportunidad y un contrato de mantenimiento de ejemplo (con vencimiento en 10 días, para poder probar de inmediato el módulo de alertas).
 
-Para cargar además un conjunto grande de datos de demostración realistas (60 clientes con oportunidades, contratos, alertas y bitácora repartidos en los últimos 12 meses):
+Para cargar además un conjunto grande de datos de demostración realistas (18 clientes con oportunidades, contratos, alertas y bitácora repartidos en los últimos 12 meses):
 
 ```bash
 npm run seed:demo            # carga los datos si aún no existen
@@ -151,7 +151,7 @@ El servidor revisa automáticamente, cada 6 horas, los contratos de mantenimient
 
 ## Rendimiento
 
-Cada respuesta de la API incluye el encabezado `X-Response-Time` (milisegundos en el servidor) y la pantalla de Reportes muestra el tiempo total de carga. El requisito del proyecto es responder en menos de 2 segundos; la prueba `tests/performance.test.js` lo verifica con 45 clientes (102 oportunidades, 49 contratos y 32 alertas). Los reportes usan consultas `lean()` e índices por estado y fecha.
+Cada respuesta de la API incluye el encabezado `X-Response-Time` (milisegundos en el servidor) y la pantalla de Reportes muestra el tiempo total de carga. El requisito del proyecto es responder en menos de 2 segundos; la prueba `tests/performance.test.js` lo verifica con 50 clientes (100 oportunidades, 51 contratos y 26 alertas). Los reportes usan consultas `lean()` e índices por estado y fecha.
 
 ## Respaldos, credenciales y manual
 
