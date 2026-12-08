@@ -128,8 +128,7 @@ function buildMaintenanceReport(contracts, now = new Date()) {
 
   const cierre = resumen.renovados + resumen.vencidos;
   const proximosVencimientos = rows
-    .filter((c) => ["Activo", "Por Vencer"].includes(c.status) && c.daysLeft >= 0 && c.daysLeft <= 30)
-    .slice(0, 10);
+    .filter((c) => ["Activo", "Por Vencer"].includes(c.status) && c.daysLeft >= 0 && c.daysLeft <= 30);
 
   return {
     message: rows.length === 0 ? "No hay mantenimientos registrados" : undefined,
