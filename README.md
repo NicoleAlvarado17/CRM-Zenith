@@ -14,8 +14,10 @@ Este repositorio implementa técnicamente la arquitectura definida en el Documen
 | Pipeline Comercial | HU-04, HU-05, HU-06 | 2 | ✅ Entregado |
 | Bitácora Técnica | HU-07, HU-08, HU-09 | 3 | ✅ Entregado |
 | Alertas de Mantenimiento | HU-10, HU-11 | 3 | ✅ Entregado |
-| Reporte de alertas | HU-12 | 4 | 🔜 Planificado |
-| Reportes | HU-13, HU-14, HU-15 | 4 | 🔜 Planificado |
+| Reporte de alertas | HU-12 | 4 | ✅ Entregado |
+| Reportes | HU-13, HU-14, HU-15 | 4 | ✅ Entregado |
+| Pruebas de integración y rendimiento, datos de prueba | T-06 | 4 | ✅ Entregado |
+| Respaldos, credenciales de ejemplo y manual de usuario | T-07 | 4 | ✅ Entregado |
 
 > El código base del repositorio incluye un primer borrador de todos los módulos para validar la arquitectura de forma temprana, pero cada módulo se revisa, prueba y documenta formalmente en el sprint que le corresponde según la Tabla de planificación del proyecto. El estado de esta tabla refleja ese avance formal por sprint, no el código presente en el repositorio.
 
@@ -28,7 +30,8 @@ crm-zenith/
 │   ├── models/        # Esquemas de Mongoose (Cliente, Oportunidad, Bitácora, etc.)
 │   ├── routes/        # Endpoints de la API organizados por módulo
 │   ├── middleware/     # Autenticación (JWT), autorización por roles, manejo de errores
-│   ├── utils/          # Generación de token, bitácora de auditoría, alertas automáticas, seed
+│   ├── utils/          # Token, auditoría, alertas automáticas, seed, datos de demostración y cálculo de reportes
+│   ├── scripts/        # Respaldo y restauración de la base de datos (mongodump / mongorestore)
 │   ├── tests/          # Pruebas automatizadas de la API (Jest + Supertest)
 │   ├── app.js          # Configuración de Express (rutas y middlewares)
 │   └── server.js       # Arranque: conexión a la base de datos y puerto
@@ -36,6 +39,7 @@ crm-zenith/
 │   ├── css/
 │   ├── js/             # Componentes Vue por módulo + conexión a la API
 │   └── index.html
+├── docs/              # Manual de usuario, guía de respaldos y credenciales de ejemplo
 └── README.md
 ```
 
@@ -85,6 +89,15 @@ Esto crea automáticamente:
 
 También crea un cliente, una oportunidad y un contrato de mantenimiento de ejemplo (con vencimiento en 10 días, para poder probar de inmediato el módulo de alertas).
 
+Para cargar además un conjunto grande de datos de demostración realistas (60 clientes con oportunidades, contratos, alertas y bitácora repartidos en los últimos 12 meses):
+
+```bash
+npm run seed:demo            # carga los datos si aún no existen
+npm run seed:demo -- --reset # borra los datos demo y los vuelve a crear
+```
+
+Los clientes demo usan correos `.test`, así que nunca se mezclan con datos reales. En Render, que no ofrece consola en el plan gratuito, defina la variable de entorno `SEED_DEMO_ON_START=true` y el servidor cargará los usuarios y los datos de demostración una sola vez al arrancar (es idempotente).
+
 ### 4. Iniciar el servidor backend
 
 ```bash
@@ -114,6 +127,11 @@ npm test
 | `tests/clients.test.js` | Registro de clientes, permisos por rol y correo duplicado (HU-01, HU-02) |
 | `tests/bitacora.test.js` | Registro, filtro por cliente y consulta de interacciones (HU-07, HU-08, HU-09) |
 | `tests/alerts.test.js` | Generación de alertas, alertas duplicadas y marcar como atendida (HU-10, HU-11) |
+| `tests/reportBuilders.test.js` | Cálculo de los reportes: totales, promedios, tasas, filtros de fecha y casos vacíos (HU-12 a HU-15) |
+| `tests/reports.test.js` | Rutas de reportes: permisos por rol, validación de fechas y servicio, respuesta (HU-12 a HU-15) |
+| `tests/demoData.test.js` | Los datos de demostración son reproducibles, realistas y válidos contra los esquemas (T-06) |
+| `tests/performance.test.js` | Los reportes responden en menos de 2 s con más de 20 000 registros (T-06) |
+| `tests/backup.test.js` | Scripts de respaldo y restauración, sin exponer la contraseña (T-07) |
 
 ## Roles y permisos (RNF01 / Seguridad)
 
@@ -123,13 +141,23 @@ npm test
 | Eliminar clientes | ✅ | ❌ | ❌ |
 | Pipeline comercial | ✅ | ❌ | ✅ |
 | Bitácora técnica | ✅ | ✅ | ❌ |
-| Alertas de mantenimiento | ✅ | ✅ | ❌ |
+| Alertas de mantenimiento y su reporte (HU-12) | ✅ | ✅ | ❌ |
 | Generar alertas manualmente | ✅ | ❌ | ❌ |
-| Reportes | ✅ | ❌ | ❌ |
+| Reportes de ventas, mantenimientos y oportunidades (HU-13 a HU-15) | ✅ | ❌ | ❌ |
 
 ## Generación automática de alertas (RF04 / HU-10)
 
 El servidor revisa automáticamente, cada 6 horas, los contratos de mantenimiento próximos a vencer (ventana de 15 días) y genera las alertas correspondientes. También puede dispararse manualmente desde el módulo de Alertas (botón "Generar alertas ahora", disponible solo para el rol Administrador).
+
+## Rendimiento
+
+Cada respuesta de la API incluye el encabezado `X-Response-Time` (milisegundos en el servidor) y la pantalla de Reportes muestra el tiempo total de carga. El requisito del proyecto es responder en menos de 2 segundos; la prueba `tests/performance.test.js` lo verifica con un volumen muy superior al de una pyme. Los reportes usan consultas `lean()` e índices por estado y fecha.
+
+## Respaldos, credenciales y manual
+
+- [Manual de usuario](docs/MANUAL_DE_USUARIO.md)
+- [Respaldo y restauración (`npm run backup` / `npm run restore`)](docs/RESPALDOS.md)
+- [Credenciales de ejemplo](docs/CREDENCIALES_DE_EJEMPLO.md)
 
 ## Seguridad implementada
 
@@ -141,8 +169,8 @@ El servidor revisa automáticamente, cada 6 horas, los contratos de mantenimient
 
 ## Próximos pasos sugeridos
 
-- Revisar y documentar formalmente el módulo de Reportes (Sprint 4).
-- Ampliar las pruebas automatizadas a los módulos de Pipeline Comercial y Reportes.
+- Ampliar las pruebas automatizadas al módulo de Pipeline Comercial.
+- Automatizar los respaldos con una tarea programada.
 - Incorporar recuperación de contraseña y confirmación por correo electrónico.
 
 ## Referencias
