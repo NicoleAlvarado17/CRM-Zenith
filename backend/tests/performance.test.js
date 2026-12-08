@@ -1,6 +1,6 @@
 // T-06: prueba de rendimiento. Los reportes deben responder en menos de 2 segundos
 // (requisito no funcional del proyecto). Se mide con unos 100 registros
-// de oportunidades (45 clientes), un volumen realista para una pyme.
+// de oportunidades (50 clientes), un volumen realista para una pyme.
 const request = require("supertest");
 const { fakeQuery, mockAuthUser } = require("./mocks");
 const Opportunity = require("../models/Opportunity");
@@ -13,7 +13,7 @@ const LIMITE_MS = 2000;
 let datos;
 
 beforeAll(() => {
-  datos = toPopulated(generateDemoDataset({ seed: 7, clients: 45 }));
+  datos = toPopulated(generateDemoDataset({ seed: 7, clients: 50 }));
   Opportunity.find.mockImplementation((filter = {}) => {
     const lista = datos.opportunities.filter((o) => {
       if (filter.stage === "Ganado" || filter.stage === "Perdido") return o.stage === filter.stage;

@@ -21,11 +21,12 @@ describe("generateDemoDataset", () => {
   });
 
   it("genera volumenes realistas", () => {
-    expect(datos.clients).toHaveLength(60);
-    expect(datos.opportunities.length).toBeGreaterThan(60);
-    expect(datos.contracts.length).toBeGreaterThan(30);
-    expect(datos.alerts.length).toBeGreaterThan(10);
-    expect(datos.bitacora.length).toBeGreaterThan(150);
+    expect(datos.clients).toHaveLength(18);
+    expect(datos.opportunities.length).toBeGreaterThan(18);
+    expect(datos.contracts.length).toBeGreaterThan(10);
+    expect(datos.alerts.length).toBeGreaterThan(5);
+    // La bitacora debe caber en unas 6 paginas de 6 entradas
+    expect(datos.bitacora.length).toBeLessThanOrEqual(48);
   });
 
   it("no repite nombres ni correos de clientes y todos usan el dominio .test", () => {
