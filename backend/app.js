@@ -21,8 +21,24 @@ app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN || "*",
     credentials: true,
+    exposedHeaders: ["X-Response-Time"],
   })
 );
+
+// Agrega el encabezado X-Response-Time (ms) a cada respuesta. Permite comprobar
+// el requisito de rendimiento de 2 segundos (T-06) desde el navegador o con curl.
+app.use((req, res, next) => {
+  const start = process.hrtime.bigint();
+  const writeHead = res.writeHead;
+  res.writeHead = function (...args) {
+    if (!res.headersSent) {
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      res.setHeader("X-Response-Time", `${ms.toFixed(1)}ms`);
+    }
+    return writeHead.apply(this, args);
+  };
+  next();
+});
 app.use(express.json());
 
 if (process.env.NODE_ENV !== "test") {
