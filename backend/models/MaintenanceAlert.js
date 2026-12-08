@@ -29,4 +29,7 @@ const maintenanceAlertSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Indice para los reportes de alertas (estado y fecha de vencimiento)
+maintenanceAlertSchema.index({ status: 1, dueDate: 1 });
+
 module.exports = mongoose.model("MaintenanceAlert", maintenanceAlertSchema);

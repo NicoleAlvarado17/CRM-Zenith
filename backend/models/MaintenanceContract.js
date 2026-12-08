@@ -30,4 +30,7 @@ const maintenanceContractSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Indices para los reportes y la generacion de alertas (estado y fecha de vencimiento)
+maintenanceContractSchema.index({ status: 1, dueDate: 1 });
+
 module.exports = mongoose.model("MaintenanceContract", maintenanceContractSchema);

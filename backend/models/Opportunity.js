@@ -44,6 +44,9 @@ const opportunitySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Indices para los reportes del Sprint 4 (filtran por etapa y ordenan por fecha)
+opportunitySchema.index({ stage: 1, updatedAt: -1 });
+
 opportunitySchema.statics.STAGES = STAGES;
 
 module.exports = mongoose.model("Opportunity", opportunitySchema);
