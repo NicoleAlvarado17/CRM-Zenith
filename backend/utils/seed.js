@@ -9,12 +9,9 @@ const Client = require("../models/Client");
 const Opportunity = require("../models/Opportunity");
 const MaintenanceContract = require("../models/MaintenanceContract");
 
-async function seed() {
-  await connectDB();
-
-  console.log("Iniciando carga de datos de ejemplo...");
-
-  // 1. Usuario administrador
+// Crea (si no existen) el administrador y los usuarios de ejemplo. Es idempotente:
+// puede ejecutarse varias veces sin duplicar usuarios ni cambiar contrasenas existentes.
+async function ensureUsers() {
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@zenith.com").toLowerCase();
   let admin = await User.findOne({ email: adminEmail });
 
@@ -30,7 +27,6 @@ async function seed() {
     console.log("El usuario administrador ya existia, no se duplico.");
   }
 
-  // 2. Usuarios de ejemplo: tecnico y comercial
   const usuariosEjemplo = [
     { name: "Tecnico 1", email: "tecnico@zenith.com", password: "Tecnico123!", role: "tecnico" },
     { name: "Comercial 1", email: "comercial@zenith.com", password: "Comercial123!", role: "comercial" },
@@ -51,6 +47,15 @@ async function seed() {
 
   const tecnico = await User.findOne({ email: "tecnico@zenith.com" });
   const comercial = await User.findOne({ email: "comercial@zenith.com" });
+  return { admin, tecnico, comercial, adminEmail };
+}
+
+async function seed() {
+  await connectDB();
+
+  console.log("Iniciando carga de datos de ejemplo...");
+
+  const { admin, comercial, adminEmail } = await ensureUsers();
 
   // 3. Cliente de ejemplo
   let cliente = await Client.findOne({ email: "contacto@clienteejemplo.com" });
@@ -110,7 +115,12 @@ async function seed() {
   process.exit(0);
 }
 
-seed().catch((error) => {
-  console.error("Error durante el seed:", error);
-  process.exit(1);
-});
+// Solo se ejecuta al lanzar "npm run seed"; si otro modulo importa ensureUsers no corre nada.
+if (require.main === module) {
+  seed().catch((error) => {
+    console.error("Error durante el seed:", error);
+    process.exit(1);
+  });
+}
+
+module.exports = { ensureUsers };
