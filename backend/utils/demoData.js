@@ -89,7 +89,7 @@ const slugify = (text) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-function generateDemoDataset({ seed = 2026, clients: clientCount = 60, now = new Date() } = {}) {
+function generateDemoDataset({ seed = 2026, clients: clientCount = 18, now = new Date() } = {}) {
   const rng = createRng(seed);
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const between = (min, max) => min + Math.floor(rng() * (max - min + 1));
@@ -124,7 +124,7 @@ function generateDemoDataset({ seed = 2026, clients: clientCount = 60, now = new
     });
   }
 
-  // ---- Oportunidades (2 a 4 por cliente aprox.)
+  // ---- Oportunidades (1 a 3 por cliente)
   const stageWeights = [
     ["Contacto Inicial", 0.2], ["Cotizado", 0.2], ["En Negociacion", 0.15], ["Ganado", 0.3], ["Perdido", 0.15],
   ];
@@ -138,7 +138,7 @@ function generateDemoDataset({ seed = 2026, clients: clientCount = 60, now = new
   };
   const opportunities = [];
   clients.forEach((client, clientIndex) => {
-    const n = between(1, 4);
+    const n = between(1, 3);
     for (let k = 0; k < n; k++) {
       const serviceType = pick(SERVICE_TYPES);
       const [min, max] = AMOUNT_RANGE[serviceType];
@@ -208,10 +208,10 @@ function generateDemoDataset({ seed = 2026, clients: clientCount = 60, now = new
     }
   });
 
-  // ---- Bitacora tecnica (3 a 6 entradas por cliente)
+  // ---- Bitacora tecnica (1 a 3 entradas por cliente)
   const bitacora = [];
   clients.forEach((client, clientIndex) => {
-    const n = between(3, 6);
+    const n = between(1, 3);
     for (let k = 0; k < n; k++) {
       const type = pick(Object.keys(BITACORA_TEXT));
       const createdAt = daysAgo(between(1, 300));
