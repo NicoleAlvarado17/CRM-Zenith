@@ -1,4 +1,5 @@
 // Componente: Modulo 4 - Alertas de Mantenimiento (HU-10, HU-11, HU-12)
+// Sprint 4 (HU-12): panel con el reporte de alertas y renovaciones.
 const AlertsView = {
   props: ["user"],
   data() {
@@ -21,9 +22,19 @@ const AlertsView = {
       contractsStatusFilter: "",
       contractsPage: 1,
       pageSize: 5,
+      // Reporte de alertas y renovaciones (HU-12)
+      showReport: false,
+      report: null,
+      reportLoading: false,
+      reportError: "",
+      reportFilters: { from: "", to: "" },
+      reportChart: null,
     };
   },
   computed: {
+    hasInvalidReportRange() {
+      return !!(this.reportFilters.from && this.reportFilters.to && this.reportFilters.from > this.reportFilters.to);
+    },
     isAdmin() {
       return this.user.role === "administrador";
     },
@@ -83,7 +94,83 @@ const AlertsView = {
     this.loadContracts();
     this.loadClients();
   },
+  beforeUnmount() {
+    if (this.reportChart) this.reportChart.destroy();
+  },
   methods: {
+    // ---- HU-12: reporte de alertas y renovaciones
+    async toggleReport() {
+      this.showReport = !this.showReport;
+      if (this.showReport && !this.report) await this.loadReport();
+    },
+    async loadReport() {
+      if (this.hasInvalidReportRange) {
+        this.reportError = "La fecha inicial no puede ser posterior a la fecha final";
+        return;
+      }
+      this.reportLoading = true;
+      this.reportError = "";
+      try {
+        this.report = await ApiClient.getAlertsReport(this.reportFilters);
+      } catch (error) {
+        this.reportError = error.message;
+      } finally {
+        this.reportLoading = false;
+      }
+      await this.$nextTick();
+      this.renderReportChart();
+    },
+    clearReportFilters() {
+      this.reportFilters = { from: "", to: "" };
+      this.loadReport();
+    },
+    renderReportChart() {
+      if (this.reportChart) {
+        this.reportChart.destroy();
+        this.reportChart = null;
+      }
+      const canvas = this.$refs.alertsReportCanvas;
+      if (!canvas || !this.report || !this.report.porMes || this.report.porMes.length === 0 || typeof Chart === "undefined") return;
+      const rows = this.report.porMes;
+      this.reportChart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: rows.map((r) => r.mes),
+          datasets: [
+            { label: "Atendidas", data: rows.map((r) => r.atendidas), backgroundColor: "#2ecc71", borderRadius: 4 },
+            { label: "Pendientes", data: rows.map((r) => r.generadas - r.atendidas), backgroundColor: "#f39c12", borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } },
+        },
+      });
+    },
+    descargarReporteCSV() {
+      const rows = (this.report && this.report.alerts) || [];
+      if (rows.length === 0) return;
+      const esc = (v) => `"${String(v === undefined || v === null ? "" : v).replace(/"/g, '""')}"`;
+      const lines = [
+        ["Cliente", "Servicio", "Estado", "Vencimiento", "Dias para vencer"].map(esc).join(","),
+        ...rows.map((a) =>
+          [a.client ? a.client.name : "N/D", a.contract ? a.contract.service : "N/D", a.status, this.formatDate(a.dueDate), a.daysToDue].map(esc).join(",")
+        ),
+      ];
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "reporte_alertas_zenith.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    },
+    formatPercent(value) {
+      return value === null || value === undefined ? "N/D" : `${value}%`;
+    },
     async loadClients() {
       try {
         this.clients = await ApiClient.getClients();
@@ -173,6 +260,9 @@ const AlertsView = {
       <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 action-toolbar">
         <h4 class="mb-0"><i class="bi bi-bell-fill me-2"></i>Alertas de Mantenimiento</h4>
         <div class="d-flex flex-wrap gap-2 action-buttons">
+          <button class="btn btn-outline-dark" @click="toggleReport" data-test="toggle-report">
+            <i class="bi bi-clipboard-data me-1"></i>{{ showReport ? 'Ocultar reporte' : 'Ver reporte' }}
+          </button>
           <button class="btn btn-outline-secondary" @click="toggleSort">
             <i class="bi bi-sort-down me-1"></i>Ordenar por vencimiento
           </button>
@@ -187,6 +277,53 @@ const AlertsView = {
 
       <div v-if="successMsg" class="alert alert-success py-2">{{ successMsg }}</div>
       <div v-if="errorMsg" class="alert alert-danger py-2">{{ errorMsg }}</div>
+
+      <!-- HU-12: reporte de alertas y renovaciones -->
+      <div v-if="showReport" class="card p-3 mb-3" data-test="alerts-report">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <h6 class="mb-0"><i class="bi bi-clipboard-data me-1"></i>Reporte de alertas y renovaciones</h6>
+          <button class="btn btn-sm btn-outline-secondary" @click="descargarReporteCSV" :disabled="!(report && report.alerts && report.alerts.length)">
+            <i class="bi bi-download me-1"></i>Descargar CSV
+          </button>
+        </div>
+        <form class="row g-2 align-items-end mb-3" @submit.prevent="loadReport">
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">Alertas desde</label>
+            <input type="date" class="form-control form-control-sm" v-model="reportFilters.from" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">Hasta</label>
+            <input type="date" class="form-control form-control-sm" v-model="reportFilters.to" />
+          </div>
+          <div class="col-12 col-md-4 d-flex gap-2 action-buttons">
+            <button type="submit" class="btn btn-sm btn-primary" :disabled="reportLoading || hasInvalidReportRange">Aplicar</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @click="clearReportFilters" :disabled="reportLoading">Limpiar</button>
+          </div>
+        </form>
+        <div v-if="hasInvalidReportRange" class="text-danger small mb-2">La fecha inicial no puede ser posterior a la fecha final.</div>
+        <div v-if="reportError" class="alert alert-danger py-2">{{ reportError }}</div>
+        <div v-if="reportLoading" class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div>
+        <div v-else-if="report">
+          <div v-if="report.message" class="alert alert-info py-2 mb-0">{{ report.message }}</div>
+          <div v-else class="row g-3">
+            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100"><small class="text-muted">Alertas generadas</small><div class="h4 mb-0" data-test="report-total">{{ report.total }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100"><small class="text-muted">Atendidas</small><div class="h4 mb-0 text-success">{{ report.atendidas }} <small class="text-muted fs-6">({{ formatPercent(report.porcentajeAtencion) }})</small></div></div></div>
+            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100"><small class="text-muted">Pendientes</small><div class="h4 mb-0 text-warning">{{ report.pendientes }}</div><small class="text-danger">{{ report.vencidasSinAtender }} ya vencida(s)</small></div></div>
+            <div class="col-6 col-md-3"><div class="border rounded p-2 h-100"><small class="text-muted">Tiempo medio de atencion</small><div class="h4 mb-0">{{ report.tiempoPromedioAtencionDias === null ? 'N/D' : report.tiempoPromedioAtencionDias + ' d' }}</div></div></div>
+            <div class="col-md-7">
+              <div style="position: relative; height: 220px"><canvas ref="alertsReportCanvas"></canvas></div>
+            </div>
+            <div class="col-md-5">
+              <div class="border rounded p-3 h-100">
+                <h6 class="mb-2">Renovaciones</h6>
+                <div>Renovados: <strong class="text-success">{{ report.renovaciones.renovados }}</strong></div>
+                <div>Vencidos sin renovar: <strong class="text-danger">{{ report.renovaciones.vencidos }}</strong></div>
+                <div class="mt-2">Tasa de renovacion: <strong>{{ formatPercent(report.renovaciones.tasaRenovacion) }}</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="row g-3">
         <div class="col-md-7">

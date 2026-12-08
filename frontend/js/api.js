@@ -137,13 +137,24 @@ const ApiClient = {
   },
 
   // --- Reportes (Modulo 5) ---
-  getSalesReport() {
-    return this.request("/reports/sales");
+  // Convierte un objeto de filtros en query string omitiendo los valores vacios.
+  buildQuery(params = {}) {
+    const query = Object.entries(params)
+      .filter(([, value]) => value !== undefined && value !== null && value !== "")
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      .join("&");
+    return query ? `?${query}` : "";
+  },
+  getSalesReport(filters) {
+    return this.request(`/reports/sales${this.buildQuery(filters)}`);
   },
   getMaintenanceReport() {
     return this.request("/reports/maintenance");
   },
-  getActiveOpportunitiesReport() {
-    return this.request("/reports/opportunities");
+  getActiveOpportunitiesReport(filters) {
+    return this.request(`/reports/opportunities${this.buildQuery(filters)}`);
+  },
+  getAlertsReport(filters) {
+    return this.request(`/reports/alerts${this.buildQuery(filters)}`);
   },
 };
