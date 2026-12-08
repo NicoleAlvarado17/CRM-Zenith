@@ -130,7 +130,7 @@ npm test
 | `tests/reportBuilders.test.js` | Cálculo de los reportes: totales, promedios, tasas, filtros de fecha y casos vacíos (HU-12 a HU-15) |
 | `tests/reports.test.js` | Rutas de reportes: permisos por rol, validación de fechas y servicio, respuesta (HU-12 a HU-15) |
 | `tests/demoData.test.js` | Los datos de demostración son reproducibles, realistas y válidos contra los esquemas (T-06) |
-| `tests/performance.test.js` | Los reportes responden en menos de 2 s con unos 1 200 registros, cinco veces los datos de demostración (T-06) |
+| `tests/performance.test.js` | Los reportes responden en menos de 2 s con unos 100 registros de oportunidades (T-06) |
 | `tests/backup.test.js` | Scripts de respaldo y restauración, sin exponer la contraseña (T-07) |
 
 ## Roles y permisos (RNF01 / Seguridad)
@@ -151,7 +151,7 @@ El servidor revisa automáticamente, cada 6 horas, los contratos de mantenimient
 
 ## Rendimiento
 
-Cada respuesta de la API incluye el encabezado `X-Response-Time` (milisegundos en el servidor) y la pantalla de Reportes muestra el tiempo total de carga. El requisito del proyecto es responder en menos de 2 segundos; la prueba `tests/performance.test.js` lo verifica con 300 clientes (unos 1 200 registros entre oportunidades, contratos y alertas), cinco veces los datos de demostración. Los reportes usan consultas `lean()` e índices por estado y fecha.
+Cada respuesta de la API incluye el encabezado `X-Response-Time` (milisegundos en el servidor) y la pantalla de Reportes muestra el tiempo total de carga. El requisito del proyecto es responder en menos de 2 segundos; la prueba `tests/performance.test.js` lo verifica con 45 clientes (102 oportunidades, 49 contratos y 32 alertas). Los reportes usan consultas `lean()` e índices por estado y fecha.
 
 ## Respaldos, credenciales y manual
 
