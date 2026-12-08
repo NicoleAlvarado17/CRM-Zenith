@@ -6,13 +6,15 @@ const app = require("./app");
 // Conexion a la base de datos (MongoDB Atlas o local, ver seccion 4.1.1 del Documento de Arquitectura)
 // Con SEED_DEMO_ON_START=true se cargan (una sola vez) los usuarios de ejemplo y los datos
 // de demostracion; es la forma de poblar la base de pruebas en Render, que no ofrece consola
-// en el plan gratuito.
+// en el plan gratuito. Con SEED_DEMO_RESET_ON_START=true ademas se borran los datos de
+// demostracion anteriores y se vuelven a crear (usar una sola vez y volver a poner false).
 connectDB().then(async () => {
   if (String(process.env.SEED_DEMO_ON_START).toLowerCase() !== "true") return;
   try {
     const { ensureUsers } = require("./utils/seed");
     const { seedDemoData } = require("./utils/seedDemo");
-    await seedDemoData({ users: await ensureUsers() });
+    const reset = String(process.env.SEED_DEMO_RESET_ON_START).toLowerCase() === "true";
+    await seedDemoData({ users: await ensureUsers(), reset });
   } catch (e) {
     console.error("[seed:demo] No se pudieron cargar los datos de demostracion:", e.message);
   }
