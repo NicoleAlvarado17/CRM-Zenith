@@ -6,6 +6,7 @@ jest.mock("../models/Client");
 jest.mock("../models/BitacoraEntry");
 jest.mock("../models/MaintenanceContract");
 jest.mock("../models/MaintenanceAlert");
+jest.mock("../models/Opportunity");
 jest.mock("../models/AuditLog");
 
 const User = require("../models/User");
@@ -30,6 +31,7 @@ function fakeQuery(result) {
   query.populate = jest.fn(() => query);
   query.sort = jest.fn(() => query);
   query.select = jest.fn(() => query);
+  query.lean = jest.fn(() => query);
   query.then = (resolve, reject) => Promise.resolve(result).then(resolve, reject);
   query.catch = (reject) => Promise.resolve(result).catch(reject);
   return query;
