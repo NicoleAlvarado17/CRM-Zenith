@@ -23,6 +23,8 @@ const ReportsView = {
       salesPage: 1,
       activeSearch: "",
       activePage: 1,
+      proximosSearch: "",
+      proximosPage: 1,
       pageSize: 5,
     };
   },
@@ -67,6 +69,23 @@ const ReportsView = {
       const start = (this.activePage - 1) * this.pageSize;
       return this.filteredActive.slice(start, start + this.pageSize);
     },
+    filteredProximos() {
+      const list = (this.maintenance && this.maintenance.proximosVencimientos) || [];
+      const q = this.proximosSearch.trim().toLowerCase();
+      if (!q) return list;
+      return list.filter(
+        (c) =>
+          (c.service || "").toLowerCase().includes(q) ||
+          (c.client && c.client.name && c.client.name.toLowerCase().includes(q))
+      );
+    },
+    proximosTotalPages() {
+      return Math.max(1, Math.ceil(this.filteredProximos.length / this.pageSize));
+    },
+    paginatedProximos() {
+      const start = (this.proximosPage - 1) * this.pageSize;
+      return this.filteredProximos.slice(start, start + this.pageSize);
+    },
     // Porcentaje de contratos vigentes (activos + por vencer + renovados)
     maintenanceHealthPercent() {
       if (!this.maintenance || !this.maintenance.total) return 0;
@@ -83,6 +102,9 @@ const ReportsView = {
     },
     activeSearch() {
       this.activePage = 1;
+    },
+    proximosSearch() {
+      this.proximosPage = 1;
     },
   },
   async mounted() {
@@ -407,9 +429,11 @@ const ReportsView = {
                   <i class="bi bi-download"></i>
                 </button>
               </div>
+              <input v-if="maintenance.proximosVencimientos.length > 0" v-model="proximosSearch" type="search" class="form-control form-control-sm mb-2" placeholder="Buscar por cliente o servicio" aria-label="Buscar proximos vencimientos" />
               <div v-if="maintenance.proximosVencimientos.length === 0" class="text-muted small">No hay contratos por vencer en los proximos 30 dias.</div>
+              <div v-else-if="filteredProximos.length === 0" class="text-muted small">Sin resultados para la busqueda.</div>
               <ul class="list-group list-group-flush">
-                <li v-for="c in maintenance.proximosVencimientos" :key="c._id" class="list-group-item px-0 py-1 small">
+                <li v-for="c in paginatedProximos" :key="c._id" class="list-group-item px-0 py-1 small">
                   <div class="d-flex justify-content-between">
                     <span>{{ c.client ? c.client.name : 'N/D' }}</span>
                     <span class="badge" :class="statusClass(c.status)">{{ c.daysLeft }} d</span>
@@ -417,6 +441,7 @@ const ReportsView = {
                   <span class="text-muted">{{ c.service }} - {{ formatDate(c.dueDate) }}</span>
                 </li>
               </ul>
+              <pagination-bar v-if="filteredProximos.length > pageSize" class="mt-2" :current-page="proximosPage" :total-pages="proximosTotalPages" @change="proximosPage = $event"></pagination-bar>
             </div>
           </div>
         </template>
